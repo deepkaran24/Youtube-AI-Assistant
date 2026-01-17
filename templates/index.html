@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>YouTube AI Assistant</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar -->
+        <div class="sidebar">
+            <div class="logo">
+                <svg width="40" height="40" viewBox="0 0 40 40" fill="none">
+                    <rect width="40" height="40" rx="8" fill="url(#gradient)"/>
+                    <path d="M28 20L16 13V27L28 20Z" fill="white"/>
+                    <defs>
+                        <linearGradient id="gradient" x1="0" y1="0" x2="40" y2="40">
+                            <stop offset="0%" stop-color="#FF0000"/>
+                            <stop offset="100%" stop-color="#CC0000"/>
+                        </linearGradient>
+                    </defs>
+                </svg>
+                <h1>YT Assistant</h1>
+            </div>
+            
+            <div class="sidebar-content">
+                <div class="input-section">
+                    <label for="url">YouTube URL</label>
+                    <div class="url-input-wrapper">
+                        <input 
+                            type="text" 
+                            id="url" 
+                            placeholder="https://youtube.com/watch?v=..."
+                            spellcheck="false"
+                        >
+                    </div>
+                    <button onclick="load()" id="lb" class="load-btn">
+                        <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+                            <path d="M10 4V16M4 10H16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                        </svg>
+                        <span class="btn-text">Load Video</span>
+                        <span class="loader-spinner"></span>
+                    </button>
+                </div>
+                
+                <div id="stat" class="status-message"></div>
+                
+                <div class="info-card">
+                    <h3>How it works</h3>
+                    <ol>
+                        <li>Paste any YouTube video URL</li>
+                        <li>Click "Load Video" to process</li>
+                        <li>Ask questions about the content</li>
+                        <li>Get AI-powered answers instantly</li>
+                    </ol>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Chat Area -->
+        <div class="main-content">
+            <div class="chat-header">
+                <h2>Chat</h2>
+                <div class="header-actions">
+                    <button class="icon-btn" onclick="clearChat()" title="Clear chat">
+                        <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+                            <path d="M5 7H15M8 3H12M7 7V15C7 15.5304 7.21071 16.0391 7.58579 16.4142C7.96086 16.7893 8.46957 17 9 17H11C11.5304 17 12.0391 16.7893 12.4142 16.4142C12.7893 16.0391 13 15.5304 13 15V7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <div id="chat" class="chat-messages">
+                <div class="welcome-message">
+                    <div class="welcome-icon">
+                        <svg width="48" height="48" viewBox="0 0 48 48" fill="none">
+                            <circle cx="24" cy="24" r="24" fill="#F3F4F6"/>
+                            <path d="M24 16V32M16 24H32" stroke="#6B7280" stroke-width="2" stroke-linecap="round"/>
+                        </svg>
+                    </div>
+                    <h3>Welcome to YouTube AI Assistant</h3>
+                    <p>Load a YouTube video to start asking questions about its content</p>
+                </div>
+            </div>
+
+            <div class="chat-input-container">
+                <div class="chat-input-wrapper">
+                    <input 
+                        type="text" 
+                        id="q" 
+                        placeholder="Ask anything about the video..." 
+                        disabled
+                        onkeypress="if(event.key==='Enter' && !event.shiftKey) { event.preventDefault(); ask(); }"
+                    >
+                    <button onclick="ask()" id="ab" class="send-btn" disabled>
+                        <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+                            <path d="M18 2L9 11M18 2L12 18L9 11M18 2L2 8L9 11" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let isProcessing = false;
+
+        async function load() {
+            if (isProcessing) return;
+            
+            const urlInput = document.getElementById('url');
+            const loadBtn = document.getElementById('lb');
+            const btnText = loadBtn.querySelector('.btn-text');
+            const loader = loadBtn.querySelector('.loader-spinner');
+            
+            if (!urlInput.value.trim()) {
+                showStatus('Please enter a YouTube URL', 'error');
+                urlInput.focus();
+                return;
+            }
+            
+            isProcessing = true;
+            btnText.style.display = 'none';
+            loader.style.display = 'block';
+            loadBtn.disabled = true;
+            showStatus('Processing video transcript...', 'loading');
+            
+            try {
+                const response = await fetch('/process', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({url: urlInput.value})
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    showStatus('Video loaded successfully! Start asking questions.', 'success');
+                    document.getElementById('q').disabled = false;
+                    document.getElementById('ab').disabled = false;
+                    document.getElementById('q').focus();
+                    
+                    // Remove welcome message
+                    const welcome = document.querySelector('.welcome-message');
+                    if (welcome) welcome.remove();
+                } else {
+                    showStatus(data.error || 'Failed to load video', 'error');
+                }
+            } catch (error) {
+                showStatus('Network error. Please try again.', 'error');
+            }
+            
+            isProcessing = false;
+            btnText.style.display = 'inline';
+            loader.style.display = 'none';
+            loadBtn.disabled = false;
+        }
+
+        async function ask() {
+            const questionInput = document.getElementById('q');
+            const question = questionInput.value.trim();
+            
+            if (!question || isProcessing) return;
+            
+            isProcessing = true;
+            addMessage('user', question);
+            questionInput.value = '';
+            
+            const thinkingId = addMessage('assistant', 'Thinking...');
+            
+            try {
+                const response = await fetch('/ask', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({question: question})
+                });
+                
+                const data = await response.json();
+                removeMessage(thinkingId);
+                
+                if (response.ok) {
+                    addMessage('assistant', data.answer);
+                } else {
+                    addMessage('assistant', data.error || 'Failed to get answer');
+                }
+                
+            } catch (error) {
+                removeMessage(thinkingId);
+                addMessage('assistant', 'Network error. Please try again.');
+            }
+            
+            isProcessing = false;
+            questionInput.focus();
+        }
+
+        function addMessage(type, text) {
+            const chatDiv = document.getElementById('chat');
+            const msgId = 'msg-' + Date.now();
+            
+            const msgDiv = document.createElement('div');
+            msgDiv.className = `message ${type}-message`;
+            msgDiv.id = msgId;
+            
+            const avatar = document.createElement('div');
+            avatar.className = 'message-avatar';
+            
+            if (type === 'user') {
+                avatar.innerHTML = '<div class="avatar-user">You</div>';
+            } else {
+                avatar.innerHTML = `<svg width="32" height="32" viewBox="0 0 32 32" fill="none">
+                    <circle cx="16" cy="16" r="16" fill="#EEF2FF"/>
+                    <path d="M16 11V21M11 16H21" stroke="#6366F1" stroke-width="2" stroke-linecap="round"/>
+                </svg>`;
+            }
+            
+            const content = document.createElement('div');
+            content.className = 'message-content';
+            content.textContent = text;
+            
+            msgDiv.appendChild(avatar);
+            msgDiv.appendChild(content);
+            chatDiv.appendChild(msgDiv);
+            
+            chatDiv.scrollTop = chatDiv.scrollHeight;
+            
+            return msgId;
+        }
+
+        function removeMessage(msgId) {
+            const msg = document.getElementById(msgId);
+            if (msg) msg.remove();
+        }
+
+        function clearChat() {
+            const chatDiv = document.getElementById('chat');
+            chatDiv.innerHTML = '';
+        }
+
+        function showStatus(message, type) {
+            const statDiv = document.getElementById('stat');
+            statDiv.textContent = message;
+            statDiv.className = `status-message status-${type}`;
+            statDiv.style.display = 'block';
+            
+            if (type === 'success') {
+                setTimeout(() => {
+                    statDiv.style.display = 'none';
+                }, 5000);
+            }
+        }
+    </script>
+</body>
+</html>

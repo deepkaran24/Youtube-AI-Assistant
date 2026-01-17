@@ -1,0 +1,21 @@
+flask
+python-dotenv
+
+# Transcript Fetchers
+youtube-transcript-api  # Primary method (fast & reliable)
+yt-dlp                 # Fallback method
+requests
+
+# LangChain
+langchain
+langchain-community
+
+#llms and Embeddings
+transformers
+openai
+
+# Vector Store
+faiss-cpu
+
+# Optional: Use faiss-gpu if you have CUDA
+# faiss-gpu
