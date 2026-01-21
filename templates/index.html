@@ -4,11 +4,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>YouTube AI Assistant</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', path='style.css') }}">
 </head>
 <body>
     <div class="app-container">
-        <!-- Sidebar -->
         <div class="sidebar">
             <div class="logo">
                 <svg width="40" height="40" viewBox="0 0 40 40" fill="none">
@@ -58,7 +57,6 @@
             </div>
         </div>
 
-        <!-- Main Chat Area -->
         <div class="main-content">
             <div class="chat-header">
                 <h2>Chat</h2>
@@ -141,11 +139,11 @@
                     document.getElementById('ab').disabled = false;
                     document.getElementById('q').focus();
                     
-                    // Remove welcome message
                     const welcome = document.querySelector('.welcome-message');
                     if (welcome) welcome.remove();
                 } else {
-                    showStatus(data.error || 'Failed to load video', 'error');
+                    // FastAPI returns errors in 'detail'
+                    showStatus(data.detail || 'Failed to load video', 'error');
                 }
             } catch (error) {
                 showStatus('Network error. Please try again.', 'error');
@@ -182,7 +180,8 @@
                 if (response.ok) {
                     addMessage('assistant', data.answer);
                 } else {
-                    addMessage('assistant', data.error || 'Failed to get answer');
+                    // FastAPI returns errors in 'detail'
+                    addMessage('assistant', data.detail || 'Failed to get answer');
                 }
                 
             } catch (error) {
