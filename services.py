@@ -13,10 +13,10 @@ from langchain_core.output_parsers import StrOutputParser
 
 logger = logging.getLogger("uvicorn")
 
-# In-memory storage (Not production ready for scaling, use Redis instead)
+# In-memory storage 
 VECTOR_STORES: Dict[str, Any] = {}
 
-# --- YouTube Logic (Blocking I/O) ---
+# --- YouTube Logic  ---
 def _fetch_api(video_id: str) -> Tuple[Optional[str], Optional[str]]:
     try:
         t_list = YouTubeTranscriptApi.get_transcript(video_id, languages=["en"])
@@ -63,8 +63,6 @@ async def create_rag_chain(uid: str, transcript: str):
     splitter = RecursiveCharacterTextSplitter(chunk_size=500, chunk_overlap=50)
     docs = splitter.create_documents([transcript])
     
-    # OpenAIEmbeddings is officially async compatible in newer versions, 
-    # but often runs fast enough synchronously for small docs.
     embeddings = OpenAIEmbeddings(model="text-embedding-3-small")
     
     # FAISS is CPU bound, running it directly is fine for small scale
